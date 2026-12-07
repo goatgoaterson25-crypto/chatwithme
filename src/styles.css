@@ -54,3 +54,19 @@ textarea.fld{height:84px;padding:12px 16px;resize:none}
 .link{font-size:13px;word-break:break-all;color:var(--at)}
 .splash{flex:1;display:flex;align-items:center;justify-content:center}
 .lock{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mu)}
+img.av{display:block}
+.ph{display:block;width:240px;max-width:72%;max-height:360px;object-fit:cover;border-radius:20px}
+.ph.out{align-self:flex-end;border-bottom-right-radius:6px}
+.ph.in{align-self:flex-start;border-bottom-left-radius:6px}
+.ph0{height:180px;background:var(--sf)}
+.lnk{color:var(--at);font-size:13px;text-decoration:underline;padding:8px}
+.install{background:var(--sf);border:1px solid #4A4380;border-radius:16px;margin:4px 20px 12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.install p{margin:0;font-size:14px;line-height:1.45}
+.row2{display:flex;gap:8px}
+.row2 .btn{height:44px;font-size:14px}
+.legal{padding:calc(env(safe-area-inset-top) + 24px) 24px 40px;overflow-y:auto;flex:1}
+.legal h1{font-size:28px;margin-bottom:12px}
+.legal h2{font-size:16px;margin:20px 0 6px}
+.legal p,.legal li{font-size:14px;line-height:1.55;color:#C5C9D6;margin:0 0 8px}
+.warn{color:#FFB000}
+.pill.bad{border-color:#6B2A2A;color:#FF8A8A}
