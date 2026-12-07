@@ -13,9 +13,9 @@ export default function App() {
   const [toast, setToast] = useState('');
   const PEOPLE = [
     { name: 'Hailey', handle: '@hailey', role: 'Creator', from: 'Creator', bio: 'Gamer Creator' },
-    { name: 'Mike', handle: '@mike', role: 'Follower', from: '【entity-Instagram¦canonical_name=Instagram】', bio: 'Follower from 【entity-Instagram¦canonical_name=Instagram】' },
+    { name: 'Mike', handle: '@mike', role: 'Follower', from: 'Instagram', bio: 'Follower from Instagram' },
     { name: 'Danny', handle: '@danny', role: 'Fan', from: 'TikTok', bio: 'Fan from TikTok - Top Fan' },
-    { name: 'Sofia', handle: '@sofia', role: 'Subscriber', from: '【entity-Instagram¦canonical_name=Instagram】', bio: 'Subscriber' },
+    { name: 'Sofia', handle: '@sofia', role: 'Subscriber', from: 'Instagram', bio: 'Subscriber' },
     { name: 'Jay', handle: '@jay', role: 'Friend', from: 'Friend Invite', bio: 'Friend' },
   ];
   useEffect(() => {
@@ -48,7 +48,7 @@ export default function App() {
   if (openChat) {
     return (
       <div style={{maxWidth:480,margin:'0 auto',minHeight:'100vh',background:'#f8f8fa',color:'#111',fontFamily:'system-ui',display:'flex',flexDirection:'column'}}>
-        <div style={{background:'white',padding:12,display:'flex',gap:10,alignItems:'center'}}><button onClick={()=>setOpenChat(null)} style={{border:0,background:'none',fontSize:22}}>←</button><b>{openChat.name}</b><LabelPill role={openChat.role} /><span style={{fontSize:12,color:'#888'}}>LIVE via Supabase</span></div>
+        <div style={{background:'white',padding:12,display:'flex',gap:10,alignItems:'center'}}><button onClick={()=>setOpenChat(null)} style={{border:0,background:'none',fontSize:22}}>←</button><b>{openChat.name}</b><LabelPill role={openChat.role} /><span style={{fontSize:12,color:'#888'}}></span></div>
         <div style={{flex:1,padding:16,display:'flex',flexDirection:'column',gap:10}}>{messages.map((m,i)=><div key={i} style={{alignSelf: m.sender==='You' ? 'flex-end':'flex-start',background: m.sender==='You' ? '#111':'white',color: m.sender==='You'?'white':'#111',padding:'10px 14px',borderRadius:18,maxWidth:'80%'}}>{m.text}</div>)}{messages.length===0 && <p style={{color:'#888',textAlign:'center'}}>No messages yet. Say hi 👋</p>}</div>
         <div style={{background:'white',padding:12,display:'flex',gap:8}}><input value={msg} onChange={e=>setMsg(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder={`Message ${openChat.name}...`} style={{flex:1,border:'1px solid #ddd',borderRadius:999,padding:'10px 14px',color:'#111'}} /><button onClick={send} style={{background:'#111',color:'white',border:0,borderRadius:999,padding:'10px 18px',fontWeight:700}}>Send</button></div>
       </div>
