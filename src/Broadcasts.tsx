@@ -1,20 +1,12 @@
-export const BROADCASTS = [
-  { id: 'sorry', title: "Sorry I haven't posted", text: "Heyy, sorry I haven't posted in so long 💕 Missed you, I'm back now", to: 'All' },
-  { id: 'sneak', title: 'Sneak Peek', text: 'Sneak peek for you only - my next post drops Friday 👀', to: 'Fans' },
-  { id: 'early', title: 'Early Access', text: 'Early access link just for my inner circle ✨', to: 'Subscribers' },
-  { id: 'christmas', title: 'Merry Christmas', text: 'Merry Christmas my loves, thank you for sticking with me 🎄', to: 'All' },
-  { id: 'newpost', title: 'New Post Alert', text: 'New post is live! Go show it some love 💕', to: 'Followers' },
-];
-export function Broadcasts({ onSend }: { onSend: (text: string) => void }) {
+import { useState } from 'react';
+export function Broadcasts({ onSend }: { onSend: (t: string) => void }) {
+  const [t, setT] = useState('');
+  const presets = ['Sneak peek 👀', 'Early access just for you', 'Sorry I haven\'t posted — new video soon', 'Christmas message 🎄'];
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
-      {BROADCASTS.map(b => (
-        <div key={b.id} style={{ background: 'white', borderRadius: 16, padding: 16, boxShadow: '0 2px 10px rgba(0,0,0,.06)' }}>
-          <div style={{ fontWeight: 700 }}>{b.title} <span style={{ fontSize: 11, opacity: .6 }}>• To: {b.to}</span></div>
-          <div style={{ fontSize: 14, margin: '6px 0 12px' }}>{b.text}</div>
-          <button onClick={() => onSend(b.text)} style={{ background: 'black', color: 'white', border: 0, padding: '8px 16px', borderRadius: 999, fontWeight: 600 }}>Send Broadcast</button>
-        </div>
-      ))}
+    <div style={{background:'white',borderRadius:16,padding:16}}>
+      <textarea value={t} onChange={e=>setT(e.target.value)} placeholder="Write a broadcast to all your fans..." style={{width:'100%',minHeight:80,borderRadius:12,border:'1px solid #ddd',padding:10,boxSizing:'border-box',color:'#111'}} />
+      <div style={{display:'flex',gap:6,flexWrap:'wrap',margin:'10px 0'}}>{presets.map(p=><button key={p} onClick={()=>setT(p)} style={{border:'1px solid #ddd',background:'#f5f5f5',borderRadius:999,padding:'6px 10px',color:'#111'}}>{p}</button>)}</div>
+      <button onClick={()=>{ if(t.trim()){ onSend(t); setT(''); } }} style={{width:'100%',background:'#111',color:'white',border:0,padding:12,borderRadius:999,fontWeight:700}}>Send Broadcast</button>
     </div>
   );
 }
