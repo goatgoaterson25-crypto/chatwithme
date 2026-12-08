@@ -1,346 +1,125 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { sb } from './supabase'
-import { Auth, Onboard } from './Auth'
-import { LabelPill, LabelPicker, ALL_LABELS, SELF_LABELS } from './LabelPill'
-import { Broadcasts } from './Broadcasts'
-import { People, AddPerson, Invite, Profile, Legal } from './Screens'
-import { SITE, RESERVED, nav, usePath, fmt, uid, shrink, I, Av, Splash } from './common'
-
+import { useState, useEffect } from 'react';
+import { sb } from './supabase';
+import { LabelPill } from './LabelPill';
+import { Broadcasts } from './Broadcasts';
+import { Auth } from './Auth';
+const norm = (s:any) => String(s||'').trim().toLowerCase();
+const BACKGROUNDS = [
+  { name: 'Galaxy', css: 'linear-gradient(180deg,#0f0f0f,#1a0b2e,#2d1b4e)' },
+  { name: 'Ocean', css: 'linear-gradient(180deg,#0a2e3e,#0e5a6d,#06b6d4)' },
+  { name: 'Sunset', css: 'linear-gradient(180deg,#1a0f1e,#7c2d12,#ec4899)' },
+  { name: 'Pink Heart', css: 'linear-gradient(180deg,#2e0a1e,#7a0a3a,#ec4899)' }
+];
 export default function App() {
-  const path = usePath()
-  const parts = path.split('/').filter(Boolean)
-  const first = (parts[0] || '').toLowerCase()
-  const inviteHandle = first === 'join'
-    ? decodeURIComponent(parts[1] || '').toLowerCase()
-    : parts.length === 1 && !RESERVED.includes(first) ? decodeURIComponent(first).toLowerCase() : ''
-  const [session, setSession] = useState<any>(undefined)
-  const [me, setMe] = useState<any>(undefined)
-  const myHandle = me && me.handle ? String(me.handle).toLowerCase() : ''
-  const inviteLink = SITE + '/' + myHandle
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('Chats');
+  const [openChat, setOpenChat] = useState<any>(null);
+  const [msg, setMsg] = useState('');
+  const [allMessages, setAllMessages] = useState<any[]>([]);
+  const [toast, setToast] = useState('');
+  const [search, setSearch] = useState('');
+  const [people, setPeople] = useState<any[]>([]);
+  const [showAdd, setShowAdd] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newRole, setNewRole] = useState('Follower');
+  const [setupName, setSetupName] = useState('');
+  const [setupHandle, setSetupHandle] = useState('');
+  const [setupRole, setSetupRole] = useState('Follower');
+  const [setupBio, setSetupBio] = useState('');
+  const [bgIndex, setBgIndex] = useState(0);
+  const [touchX, setTouchX] = useState<number|null>(null);
+  const myName = user?.user_metadata?.name || '';
+  const myHandle = user?.user_metadata?.handle || myName.toLowerCase() || 'hailey';
+  const myRole = user?.user_metadata?.role || 'Follower';
+  const inviteLink = 'https://chatwithme-app.pages.dev/' + myHandle;
   useEffect(() => {
-    sb.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data: l } = sb.auth.onAuthStateChange((_e, s) => setSession(s))
-    return () => l.subscription.unsubscribe()
-  }, [])
-  const loadMe = useCallback(async () => {
-    if (!session) { setMe(undefined); return }
-    const { data } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle()
-    setMe(data || null)
-  }, [session])
-  useEffect(() => { loadMe() }, [loadMe])
+    sb.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setLoading(false); });
+    const { data: l } = sb.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
+    return () => l.subscription.unsubscribe();
+  }, []);
   useEffect(() => {
-    if (inviteHandle) localStorage.setItem('cwm_join', inviteHandle)
-  }, [inviteHandle])
-  if (first === 'privacy' || first === 'terms') return <div className="app"><Legal kind={first} /></div>
-  let body
-  if (session === undefined) body = <Splash />
-  else if (!session) body = <Auth handle={inviteHandle} />
-  else if (me === undefined) body = <Splash />
-  else if (me === null) body = <Onboard session={session} onDone={loadMe} />
-  else if (!me.handle) body = <Onboard session={session} existing={me} onDone={loadMe} />
-  else body = <Shell me={me} parts={parts} inviteHandle={inviteHandle} reload={loadMe} myHandle={myHandle} inviteLink={inviteLink} />
-  return <div className="app">{body}</div>
-}
-
-function Shell({ me, parts, inviteHandle, reload, myHandle, inviteLink }: any) {
-  const first = parts[0] || ''
-  useEffect(() => {
-    if (parts.length === 0) {
-      const j = localStorage.getItem('cwm_join')
-      if (j) { localStorage.removeItem('cwm_join'); if (j !== myHandle) nav('/' + j) }
-    }
-  }, [])
-  let view
-  if (first === 'chat') view = <Conversation key={parts[1]} id={parts[1]} me={me} />
-  else if (inviteHandle) view = <Invite key={inviteHandle} handle={inviteHandle} me={me} />
-  else if (first === 'broadcasts') view = <Broadcasts me={me} />
-  else if (first === 'people') view = <People me={me} />
-  else if (first === 'add') view = <AddPerson me={me} />
-  else if (first === 'me') view = <Profile me={me} reload={reload} inviteLink={inviteLink} />
-  else view = <ChatList me={me} />
-  const tab = first === 'broadcasts' ? 'b' : first === 'people' || first === 'add' ? 'p' : first === 'me' ? 'm' : 'c'
-  return (
-    <>
-      <main className="main">{view}</main>
-      {first !== 'chat' && (
-        <nav className="nav">
-          <button className={'tab' + (tab === 'c' ? ' on' : '')} onClick={() => nav('/')}><I d="chat" />Chats</button>
-          <button className={'tab' + (tab === 'b' ? ' on' : '')} onClick={() => nav('/broadcasts')}><I d="cast" />Broadcasts</button>
-          <button className={'tab' + (tab === 'p' ? ' on' : '')} onClick={() => nav('/people')}><I d="people" />People</button>
-          <button className={'tab' + (tab === 'm' ? ' on' : '')} onClick={() => nav('/me')}><I d="user" />Profile</button>
-        </nav>
-      )}
-    </>
-  )
-}
-
-function InstallCard() {
-  const [bip, setBip] = useState<any>((window as any).__bip || null)
-  const [hide, setHide] = useState(localStorage.getItem('cwm_noinstall') === '1')
-  useEffect(() => {
-    const f = () => setBip((window as any).__bip || null)
-    addEventListener('bipready', f)
-    return () => removeEventListener('bipready', f)
-  }, [])
-  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent)
-  if (standalone || hide || (!bip && !ios)) return null
-  const close = () => { localStorage.setItem('cwm_noinstall', '1'); setHide(true) }
-  async function install() {
-    try { bip.prompt(); await bip.userChoice } catch (e) {}
-    ;(window as any).__bip = null
-    setBip(null)
-  }
-  return (
-    <div className="install">
-      <p><b>Install chatwithme</b></p>
-      {bip
-        ? <p className="mut">Add it to your home screen to open it like an app.</p>
-        : <p className="mut">Tap the Share button in Safari, then Add to Home Screen.</p>}
-      <div className="row2">
-        {bip && <button className="btn" onClick={install}>Install</button>}
-        <button className="btn ghost" onClick={close}>Not now</button>
-      </div>
-    </div>
-  )
-}
-
-function ChatList({ me }: any) {
-  const [rows, setRows] = useState<any[] | null>(null)
-  const [q, setQ] = useState('')
-  const [err, setErr] = useState('')
-  const load = useCallback(async () => {
-    const { data: convs, error } = await sb.from('conversations').select('*').order('last_message_at', { ascending: false })
-    if (error) { setErr('Could not load chats (' + (error.code || 'network') + ')'); return }
-    setErr('')
-    if (!convs || !convs.length) { setRows([]); return }
-    const oids = convs.map((c: any) => (c.creator_id === me.id ? c.member_id : c.creator_id))
-    const ids = convs.map((c: any) => c.id)
-    const [pr, mr, gr]: any = await Promise.all([
-      sb.from('profiles').select('id,display_name,handle,role,avatar_url').in('id', oids),
-      sb.from('memberships').select('creator_id,member_id,label').or('creator_id.eq.' + me.id + ',member_id.eq.' + me.id),
-      sb.from('messages').select('conversation_id,body,photo_path,created_at,sender_id').in('conversation_id', ids).order('created_at', { ascending: false }).limit(400),
-    ])
-    setRows(convs.map((c: any) => {
-      const host = c.creator_id === me.id
-      const oid = host ? c.member_id : c.creator_id
-      const p = (pr.data || []).find((x: any) => x.id === oid) || {}
-      const ms = (mr.data || []).find((x: any) => x.creator_id === c.creator_id && x.member_id === c.member_id)
-      const last = (gr.data || []).find((m: any) => m.conversation_id === c.id)
-      const seenRaw = localStorage.getItem('seen:' + c.id)
-      const seen = Number(seenRaw || 0)
-      const unread = last ? (last.sender_id !== me.id && +new Date(last.created_at) > seen) : (host && !seenRaw)
-      let preview = host ? 'Just joined your link' : 'Say hi'
-      if (last) preview = (last.sender_id === me.id ? 'You: ' : '') + (last.body || 'Photo')
-      return {
-        id: c.id, name: p.display_name || 'Someone', handle: p.handle || '', avatar: p.avatar_url,
-        label: host && ms ? ms.label : '', text: !host && p.role === 'creator' ? 'Creator' : '',
-        preview, unread, time: fmt(last ? last.created_at : c.last_message_at),
+    if (!user) return;
+    const loadAll = async () => {
+      const { data } = await sb.from('messages').select('*').order('created_at', { ascending: true });
+      if (data) {
+        setAllMessages(data);
+        const senders = [...new Set(data.filter((m:any)=> norm(m.recipient)===norm(myName)).map((m:any)=> m.sender))];
+        const missing = senders.filter((n:any)=> !people.some((p:any)=> norm(p.name)===norm(n))).map((n:any)=> ({ name: n, handle: '@' + String(n).toLowerCase(), role: 'Follower', from: 'Invite', bio: 'Messaged you' }));
+        if (missing.length>0) setPeople(prev=> [...prev, ...missing]);
       }
-    }))
-  }, [me.id])
-  useEffect(() => {
-    load()
-    const ch = sb.channel('inbox-' + me.id + '-' + uid())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => load())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations' }, () => load())
-      .subscribe()
-    const t = setInterval(load, 8000)
-    const v = () => { if (document.visibilityState === 'visible') load() }
-    document.addEventListener('visibilitychange', v)
-    return () => { sb.removeChannel(ch); clearInterval(t); document.removeEventListener('visibilitychange', v) }
-  }, [load])
-  const shown = (rows || []).filter((r) => !q || (r.name + ' ' + r.handle + ' ' + r.preview).toLowerCase().includes(q.toLowerCase()))
-  return (
-    <>
-      <div className="head">
-        <h1>Chats</h1>
-        <button className="btn sm" onClick={() => nav('/add')}>+ Add Person</button>
+    };
+    loadAll();
+    const ch = sb.channel('all-messages').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+      const m = payload.new as any;
+      setAllMessages(prev => [...prev, m]);
+      if (norm(m.recipient)===norm(myName)) {
+        setPeople(prev => prev.some((p:any)=> norm(p.name)===norm(m.sender)) ? prev : [...prev, { name: m.sender, handle: '@' + String(m.sender).toLowerCase(), role: 'Follower', from: 'Invite', bio: 'Messaged you' }]);
+      }
+    }).subscribe();
+    return () => { sb.removeChannel(ch); };
+  }, [user, myName]);
+  const myMessagesFor = (otherName:string) => allMessages.filter((m:any)=> (norm(m.sender)===norm(myName) && norm(m.recipient)===norm(otherName)) || (norm(m.sender)===norm(otherName) && norm(m.recipient)===norm(myName)));
+  const conversations = people.map(p => {
+    const msgs = myMessagesFor(p.name);
+    const last = msgs[msgs.length-1];
+    return { ...p, lastText: last ? last.text : '', lastTime: last ? last.created_at : '', hasUnread: last ? norm(last.sender)!==norm(myName) : false };
+  }).sort((a,b)=> String(b.lastTime).localeCompare(String(a.lastTime)));
+  const send = async () => {
+    if (!msg.trim() || !openChat) return;
+    const text = msg; setMsg('');
+    const newMsg = { sender: myName || 'You', recipient: openChat.name, text, created_at: new Date().toISOString() };
+    setAllMessages(prev => [...prev, newMsg]);
+    const { error } = await sb.from('messages').insert({ sender: myName || 'You', recipient: openChat.name, text });
+    if (error) setToast('Send failed: ' + error.message);
+  };
+  const onTouchStart = (e:any) => setTouchX(e.touches[0].clientX);
+  const onTouchEnd = (e:any) => {
+    if (touchX===null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (dx < -50) setBgIndex((bgIndex+1)%BACKGROUNDS.length);
+    if (dx > 50) setBgIndex((bgIndex-1+BACKGROUNDS.length)%BACKGROUNDS.length);
+    setTouchX(null);
+  };
+  if (loading) return <div style={{padding:20,fontFamily:'system-ui',color:'#fff',background:'#0f0f0f'}}>Loading chatwithme...</div>;
+  if (!user) return <Auth onDone={() => window.location.reload()} />;
+  if (!myName) {
+    return (
+      <div style={{maxWidth:480,margin:'0 auto',padding:20,fontFamily:'system-ui',color:'#111',background:'#f8f8fa',minHeight:'100vh'}}>
+        <h1>Set Up Your Profile</h1><p style={{color:'#666'}}>Welcome to chatwithme. Tell us who you are.</p>
+        <input value={setupName} onChange={e=>setSetupName(e.target.value)} placeholder="Your name" style={{width:'100%',padding:12,borderRadius:12,border:'1px solid #ddd',marginBottom:10,boxSizing:'border-box'}} />
+        <input value={setupHandle} onChange={e=>setSetupHandle(e.target.value)} placeholder="Handle - e.g. hailey" style={{width:'100%',padding:12,borderRadius:12,border:'1px solid #ddd',marginBottom:10,boxSizing:'border-box'}} />
+        <select value={setupRole} onChange={e=>setSetupRole(e.target.value)} style={{width:'100%',padding:12,borderRadius:12,marginBottom:10}}><option>Creator</option><option>Follower</option><option>Fan</option><option>Subscriber</option><option>Friend</option><option>Top Fan</option><option>VIP</option><option>Moderator</option></select>
+        <input value={setupBio} onChange={e=>setSetupBio(e.target.value)} placeholder="Bio" style={{width:'100%',padding:12,borderRadius:12,border:'1px solid #ddd',marginBottom:10,boxSizing:'border-box'}} />
+        <button onClick={async()=>{ if(!setupName.trim()) return setToast('Please enter your name'); await sb.auth.updateUser({ data: { name: setupName, handle: setupHandle, role: setupRole, bio: setupBio } }); window.location.reload(); }} style={{width:'100%',background:'#111',color:'white',border:0,padding:14,borderRadius:999,fontWeight:700}}>Save & Continue</button>
+        {toast && <p style={{textAlign:'center'}}>{toast}</p>}
       </div>
-      <InstallCard />
-      <input className="search" type="search" placeholder="Search" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-      {err && <p className="err" style={{ padding: '0 20px' }}>{err}</p>}
-      <div className="list">
-        {rows !== null && shown.length === 0 && (
-          <div className="pad center">
-            <p className="mut">{q ? 'No matches.' : 'No chats yet. Share your invite link, or tap + Add Person.'}</p>
-            {!q && <button className="btn" onClick={() => nav('/me')}>Get my invite link</button>}
-          </div>
-        )}
-        {shown.map((r) => (
-          <button key={r.id} className="row" onClick={() => nav('/chat/' + r.id)}>
-            <Av name={r.name} url={r.avatar} />
-            <span className="mid">
-              <span className="nm">{r.name}{r.label ? <LabelPill label={r.label} /> : r.text ? <span className="tag">{r.text}</span> : null}</span>
-              <span className={'ms' + (r.unread ? ' new' : '')}>{r.preview}</span>
-            </span>
-            <span className="rt"><span className="tm">{r.time}</span>{r.unread && <span className="newb">NEW</span>}</span>
-          </button>
-        ))}
-      </div>
-    </>
-  )
-}
-
-function Photo({ path, side, onLoaded }: any) {
-  const [src, setSrc] = useState('')
-  useEffect(() => {
-    let on = true
-    sb.storage.from('chat-photos').createSignedUrl(path, 3600).then(({ data }) => { if (on && data) setSrc(data.signedUrl) })
-    return () => { on = false }
-  }, [path])
-  if (!src) return <div className={'ph ph0 ' + side} />
-  return <img className={'ph ' + side} src={src} alt="Photo" onLoad={onLoaded} onClick={() => window.open(src, '_blank')} />
-}
-
-function ReportSheet({ me, other, onClose }: any) {
-  const [done, setDone] = useState(false)
-  async function send(reason: string) {
-    await sb.from('reports').insert({ reporter_id: me.id, reported_id: other.id, reason })
-    setDone(true)
+    );
   }
-  return (
-    <div className="sheet" onClick={onClose}>
-      <div className="sheetbox" onClick={(e) => e.stopPropagation()}>
-        {done ? <p className="mut">Thanks. We will review this.</p> : (
-          <>
-            <div className="sec">REPORT {String(other && other.display_name ? other.display_name : '').toUpperCase()}</div>
-            <div className="pick">
-              {['Spam', 'Harassment', 'Fake account', 'Something else'].map((r) => (
-                <button key={r} type="button" className="pill" onClick={() => send(r)}>{r}</button>
-              ))}
-            </div>
-          </>
-        )}
-        <button type="button" className="btn ghost" onClick={onClose}>{done ? 'Close' : 'Cancel'}</button>
+  if (openChat) {
+    const msgs = myMessagesFor(openChat.name);
+    const bg = BACKGROUNDS[bgIndex];
+    return (
+      <div style={{maxWidth:480,margin:'0 auto',minHeight:'100vh',background:bg.css,color:'white',fontFamily:'system-ui',display:'flex',flexDirection:'column'}} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <div style={{padding:12,display:'flex',gap:10,alignItems:'center',background:'rgba(0,0,0,0.3)',backdropFilter:'blur(12px)'}}><button onClick={()=>setOpenChat(null)} style={{border:0,background:'none',fontSize:22,color:'white'}}>←</button><div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3b82f6,#06b6d4)',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800}}>{openChat.name[0]}</div><div><b>{openChat.name}</b><div style={{fontSize:11,color:'#ccc'}}>{bg.name} • Swipe to change background</div></div></div>
+        <div style={{flex:1,padding:16,display:'flex',flexDirection:'column',gap:10}}>{msgs.map((m,i)=>{
+          const mine = norm(m.sender)===norm(myName);
+          return <div key={i} style={{alignSelf: mine ? 'flex-end':'flex-start',background: mine ? 'rgba(168,85,247,0.55)' : 'rgba(255,255,255,0.25)',backdropFilter:'blur(12px)',border:'1px solid rgba(255,255,255,0.5)',boxShadow:'0 8px 32px rgba(0,0,0,0.2)',color:'white',padding:'10px 14px',borderRadius:18,maxWidth:'80%'}}>{m.text}</div>;
+        })}{msgs.length===0 && <p style={{color:'rgba(255,255,255,0.7)',textAlign:'center'}}>No messages yet. Say hi • Swipe left/right to change background</p>}</div>
+        <div style={{padding:12,display:'flex',gap:8,background:'rgba(0,0,0,0.3)',backdropFilter:'blur(12px)'}}><input value={msg} onChange={e=>setMsg(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder={'Message ' + openChat.name + '...'} style={{flex:1,border:'1px solid rgba(255,255,255,0.3)',borderRadius:999,padding:'10px 14px',color:'white',background:'rgba(255,255,255,0.15)'}} /><button onClick={send} style={{background:'#a855f7',color:'white',border:0,borderRadius:'50%',width:44,height:44,fontWeight:700}}>↑</button></div>
       </div>
+    );
+  }
+  const filtered = conversations.filter(p => p.name.toLowerCase().includes(search.toLowerCase()));
+  return (
+    <div style={{maxWidth:480,margin:'0 auto',minHeight:'100vh',background:'#0f0f0f',color:'white',fontFamily:'system-ui',paddingBottom:80}}>
+      <div style={{padding:14,display:'flex',justifyContent:'space-between',alignItems:'center'}}><b style={{fontSize:22}}>chatwithme</b><span style={{fontSize:14}}>{myName}</span></div>
+      {toast && <div style={{margin:12,background:'#a855f7',color:'white',padding:10,borderRadius:12,textAlign:'center'}}>{toast}</div>}
+      {tab==='Chats' && <div style={{padding:12,display:'grid',gap:10}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h1 style={{margin:0,fontSize:28}}>Chats</h1><button onClick={()=>setTab('People')} style={{background:'#a855f7',color:'white',border:0,padding:'8px 16px',borderRadius:999,fontWeight:700}}>+ Add Person</button></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search" style={{width:'100%',padding:12,borderRadius:12,border:'1px solid #333',boxSizing:'border-box',color:'white',background:'#1a1a1a'}} />{filtered.length===0 && <div style={{background:'#1a1a1a',borderRadius:16,padding:20,textAlign:'center',color:'#aaa'}}>No conversations yet. Share your invite link to get your first real message.</div>}{filtered.map((p:any)=><div key={p.name} onClick={()=>setOpenChat(p)} style={{background:'#1a1a1a',color:'white',borderRadius:16,padding:14,display:'flex',gap:12,cursor:'pointer'}}><div style={{width:48,height:48,borderRadius:'50%',background:'linear-gradient(135deg,#3b82f6,#06b6d4)',color:'white',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800}}>{p.name[0]}</div><div style={{flex:1}}><div style={{display:'flex',gap:8,alignItems:'center'}}><b>{p.name}</b><LabelPill role={p.role} />{p.hasUnread && <span style={{background:'#ef4444',color:'white',fontSize:11,padding:'2px 8px',borderRadius:999}}>NEW</span>}</div><div style={{fontSize:13,color:'#aaa'}}>{p.handle} • from {p.from}</div><div style={{fontSize:13,color: p.hasUnread ? 'white' : '#888'}}>{p.lastText || 'No messages yet'}</div></div></div>)}</div>}
+      {tab==='Broadcasts' && <div style={{padding:12}}><h2 style={{marginTop:0}}>Broadcasts</h2><Broadcasts onSend={async (t)=>{ for (const p of people) { await sb.from('messages').insert({ sender: myName, recipient: p.name, text: t }); } setToast('Broadcast sent to everyone'); }} /></div>}
+      {tab==='People' && <div style={{padding:12,display:'grid',gap:10}}><button onClick={()=>setShowAdd(!showAdd)} style={{background:'#a855f7',color:'white',border:0,padding:12,borderRadius:999,fontWeight:700}}>{showAdd ? 'Close' : '+ Add Person'}</button>{showAdd && <div style={{background:'#1a1a1a',borderRadius:16,padding:14}}><input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Name" style={{width:'100%',padding:10,borderRadius:10,border:'1px solid #333',marginBottom:8,boxSizing:'border-box',color:'white',background:'#0f0f0f'}} /><select value={newRole} onChange={e=>setNewRole(e.target.value)} style={{width:'100%',padding:10,borderRadius:10,marginBottom:8,background:'#0f0f0f',color:'white'}}><option>Creator</option><option>Follower</option><option>Fan</option><option>Subscriber</option><option>Friend</option><option>Top Fan</option><option>VIP</option><option>Moderator</option></select><button onClick={()=>{ if(!newName.trim()) return; setPeople([...people, { name: newName, handle: '@' + newName.toLowerCase(), role: newRole, from: 'Invite', bio: newRole }]); setNewName(''); setShowAdd(false); }} style={{width:'100%',background:'#a855f7',color:'white',border:0,padding:10,borderRadius:999}}>Add</button></div>}{people.length===0 && <div style={{background:'#1a1a1a',borderRadius:16,padding:20,textAlign:'center',color:'#aaa'}}>No real users yet. Share your invite link.</div>}{people.map((p:any)=><div key={p.name} style={{background:'#1a1a1a',color:'white',borderRadius:16,padding:14}}><b>{p.name}</b> <LabelPill role={p.role} /><div style={{fontSize:13,color:'#aaa'}}>{p.bio}</div><div style={{marginTop:8}}><span style={{fontSize:12,color:'#aaa'}}>Change label: </span><select value={p.role} onChange={(e)=>{ setPeople(people.map(x=> x.name===p.name ? {...x, role: e.target.value} : x)); }} style={{padding:6,borderRadius:999,border:'1px solid #333',background:'#0f0f0f',color:'white'}}><option>Follower</option><option>Fan</option><option>Subscriber</option><option>Friend</option><option>Top Fan</option><option>VIP</option><option>Moderator</option><option>Creator</option></select></div></div>)}</div>}
+      {tab==='Profile' && <div style={{padding:12,background:'#0f0f0f',minHeight:'100vh'}}><div style={{display:'flex',flexDirection:'column',alignItems:'center',padding:'24px 0 12px'}}><div style={{width:110,height:110,borderRadius:'50%',padding:4,background:'linear-gradient(135deg,#3b82f6,#06b6d4,#22c55e)'}}><div style={{width:'100%',height:'100%',borderRadius:'50%',background:'#1a1a1a',display:'flex',alignItems:'center',justifyContent:'center',fontSize:48,fontWeight:800,color:'white',border:'3px solid #0f0f0f'}}>{myName ? myName[0] : 'H'}</div></div><h2 style={{margin:'12px 0 4px',color:'white',fontSize:22,fontWeight:800,textAlign:'center'}}>{myName} 💙</h2><p style={{margin:0,color:'#aaa',fontSize:14}}>@{myHandle} • {myRole}</p><button style={{marginTop:14,background:'white',color:'black',border:0,padding:'8px 20px',borderRadius:999,fontWeight:700,fontSize:14}}>▶ View Stories</button></div><div style={{background:'#1a1a1a',color:'white',borderRadius:16,padding:16,marginTop:12}}><b>Invite Link</b><div style={{background:'#0f0f0f',padding:10,borderRadius:10,margin:'10px 0',fontSize:14}}>{inviteLink}</div><button onClick={async()=>{ try{ await navigator.clipboard.writeText(inviteLink); }catch(e){} setToast('Link copied! Share it'); }} style={{background:'#a855f7',color:'white',border:0,padding:10,borderRadius:999,width:'100%'}}>Copy Invite Link</button></div><button onClick={async()=>{ await sb.auth.signOut(); window.location.reload(); }} style={{width:'100%',background:'#1a1a1a',color:'white',border:'1px solid #333',padding:12,borderRadius:999,marginTop:12,fontWeight:700}}>Log Out</button></div>}
+      <div style={{position:'fixed',bottom:0,left:'50%',transform:'translateX(-50%)',width:'100%',maxWidth:480,background:'#1a1a1a',display:'flex',borderTop:'1px solid #333'}}>{(['Chats','Broadcasts','People','Profile'] as const).map(t=><button key={t} onClick={()=>setTab(t)} style={{flex:1,border:0,background:'none',padding:12,fontWeight:tab===t?800:500,color:'white'}}>{t}</button>)}</div>
     </div>
-  )
-}
-
-function Conversation({ id, me }: any) {
-  const [conv, setConv] = useState<any>(null)
-  const [other, setOther] = useState<any>(null)
-  const [mship, setMship] = useState<any>(null)
-  const [msgs, setMsgs] = useState<any[]>([])
-  const [text, setText] = useState('')
-  const [sending, setSending] = useState(false)
-  const [err, setErr] = useState('')
-  const [pick, setPick] = useState(false)
-  const [report, setReport] = useState(false)
-  const end = useRef<HTMLDivElement>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
-  const iAmHost = conv ? conv.creator_id === me.id : false
-  const loadMsgs = useCallback(async () => {
-    const { data } = await sb.from('messages').select('*').eq('conversation_id', id).order('created_at').limit(300)
-    if (data) setMsgs((cur) => (cur.length && cur.length === data.length && cur[cur.length - 1].id === data[data.length - 1].id ? cur : data))
-  }, [id])
-  useEffect(() => {
-    let live = true
-    ;(async () => {
-      const { data: c } = await sb.from('conversations').select('*').eq('id', id).maybeSingle()
-      if (!c || !live) return
-      setConv(c)
-      const oid = c.creator_id === me.id ? c.member_id : c.creator_id
-      const { data: p } = await sb.from('profiles').select('id,display_name,handle,role,avatar_url').eq('id', oid).maybeSingle()
-      if (live) setOther(p)
-      const { data: m } = await sb.from('memberships').select('*').eq('creator_id', c.creator_id).eq('member_id', c.member_id).maybeSingle()
-      if (live) setMship(m)
-      loadMsgs()
-    })()
-    const ch = sb.channel('chat-' + id + '-' + uid())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'conversation_id=eq.' + id },
-        (p: any) => setMsgs((cur) => (cur.some((x) => x.id === p.new.id) ? cur : [...cur, p.new])))
-      .subscribe()
-    const t = setInterval(loadMsgs, 5000)
-    return () => { live = false; sb.removeChannel(ch); clearInterval(t) }
-  }, [id])
-  const toEnd = () => end.current && end.current.scrollIntoView({ block: 'end' })
-  useEffect(() => {
-    toEnd()
-    localStorage.setItem('seen:' + id, String(Date.now()))
-  }, [msgs])
-  async function send(e: any) {
-    e.preventDefault()
-    const body = text.trim()
-    if (!body || sending) return
-    setErr(''); setSending(true)
-    const { data, error } = await sb.from('messages').insert({ conversation_id: id, sender_id: me.id, body }).select().single()
-    setSending(false)
-    if (error) { console.error(error); setErr('Message not sent (' + (error.code || 'network') + '). Tap send to try again.'); return }
-    setText('')
-    setMsgs((cur) => (cur.some((x) => x.id === data.id) ? cur : [...cur, data]))
-  }
-  async function sendPhoto(e: any) {
-    const f = e.target.files && e.target.files[0]
-    e.target.value = ''
-    if (!f) return
-    setErr(''); setSending(true)
-    try {
-      const blob = await shrink(f, 1280, false)
-      const path = id + '/' + uid() + '.jpg'
-      const up = await sb.storage.from('chat-photos').upload(path, blob, { contentType: 'image/jpeg' })
-      if (up.error) throw up.error
-      const { data, error } = await sb.from('messages').insert({ conversation_id: id, sender_id: me.id, photo_path: path }).select().single()
-      if (error) throw error
-      setMsgs((cur) => (cur.some((x) => x.id === data.id) ? cur : [...cur, data]))
-    } catch (er: any) {
-      setErr('Photo not sent. Try again.')
-    }
-    setSending(false)
-  }
-  async function choose(l: string) {
-    setPick(false)
-    if (!other || !conv) return
-    if (iAmHost) {
-      const { error } = await sb.from('memberships').update({ label: l }).eq('creator_id', me.id).eq('member_id', other.id)
-      if (!error) setMship((m: any) => ({ ...m, label: l }))
-    } else {
-      const { error } = await sb.rpc('set_my_label', { p_host: conv.creator_id, p_label: l })
-      if (!error) setMship((m: any) => ({ ...m, label: l }))
-    }
-  }
-  const name = other && other.display_name ? other.display_name : ''
-  const canPick = !!mship && (iAmHost || SELF_LABELS.includes(mship.label))
-  return (
-    <>
-      <div className="chead">
-        <button className="ib" aria-label="Back" onClick={() => nav('/')}><I d="back" /></button>
-        <Av name={name} size={40} url={other && other.avatar_url} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
-          <span className="nm">{name}{iAmHost && mship ? <LabelPill label={mship.label} onClick={canPick ? () => setPick(true) : undefined} /> : null}</span>
-          <span className="lock">
-            <I d="lock" s={12} />Private chat
-            {!iAmHost && mship ? <LabelPill label={mship.label} onClick={canPick ? () => setPick(true) : undefined} /> : null}
-          </span>
-        </div>
-        <button className="lnk" onClick={() => setReport(true)}>Report</button>
-      </div>
-      <div className="msgs">
-        {msgs.map((m, i) => {
-          const prev = msgs[i - 1]
-          const gap = !prev || +new Date(m.created_at) - +new Date(prev.created_at) > 36e5
-          const side = m.sender_id === me.id ? 'out' : 'in'
-          return (
-            <Fragment key={m.id}>
-              {gap && <div className="stamp">{new Date(m.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</div>}
-              {m.photo_path && <Photo path={m.photo_path} side={side} onLoaded={toEnd} />}
-              {m.body && <div className={'b ' + side}>{m.body}</div>}
-            </Fragment>
-          )
-        })}
-        <div ref={end} />
-      </div>
-      {mship && mship.blocked && <p className="err" style={{ padding: '0 16px 6px' }}>Messaging is turned off in this chat.</p>}
-      {err && <p className="err" style={{ padding: '0 16px 6px' }}>{err}</p>}
-      <form className="compose" onSubmit={send}>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={sendPhoto} />
-        <button type="button" className="ib" style={{ background: 'var(--sf)', color: '#C5C9D6' }} aria-label="Attach photo" onClick={() => fileRef.current && fileRef.current.click()}><I d="photo" s={22} /></button>
-        <input aria-label="Message" placeholder={'Message ' + name} value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="ib" style={{ background: 'var(--ac)', color: '#fff' }} aria-label="Send" disabled={sending}><I d="send" s={22} /></button>
-      </form>
-      {pick && <LabelPicker current={mship && mship.label} options={iAmHost ? ALL_LABELS : SELF_LABELS} onPick={choose} onClose={() => setPick(false)} />}
-      {report && other && <ReportSheet me={me} other={other} onClose={() => setReport(false)} />}
-    </>
-  )
+  );
 }
