@@ -1,3 +1,9 @@
+const BACKGROUNDS = [
+  { name: 'Galaxy', css: 'linear-gradient(180deg,#0f0f0f,#1a0b2e,#2d1b4e)' },
+  { name: 'Ocean', css: 'linear-gradient(180deg,#0a2e3e,#0e5a6d,#06b6d4)' },
+  { name: 'Sunset', css: 'linear-gradient(180deg,#1a0f1e,#7c2d12,#ec4899)' },
+  { name: 'Pink Heart', css: 'linear-gradient(180deg,#2e0a1e,#7a0a3a,#ec4899)' }
+];
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sb } from './supabase'
 import { LabelPill, LabelPicker, ALL_LABELS } from './LabelPill'
