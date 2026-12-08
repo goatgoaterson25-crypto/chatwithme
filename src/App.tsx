@@ -36,7 +36,7 @@ export default function App() {
     if (!openChat) return;
     const load = async () => {
       const { data } = await sb.from('messages').select('*').order('created_at', { ascending: true });
-      if (data) setMessages(data.filter((m:any) => m.recipient === openChat.name || m.sender === openChat.name));
+      if (data) { const fromDb = data.filter((m:any) => m.recipient === openChat.name || m.sender === openChat.name); setMessages(prev => { const merged = [...prev]; fromDb.forEach((m:any)=>{ if(!merged.some(x=> x.text===m.text && x.sender===m.sender)) merged.push(m); }); return merged; }); }
     };
     load();
     const ch = sb.channel('messages-live').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
@@ -50,7 +50,7 @@ export default function App() {
     const text = msg; setMsg('');
     setMessages(prev => [...prev, { sender: 'You', text }]);
     const { error } = await sb.from('messages').insert({ sender: user?.user_metadata?.name || 'You', recipient: openChat.name, text });
-    if (error) setToast('Could not send. Please try again.');
+    if (error) setToast('Send failed: ' + error.message + ' - tell Hailey this error');
   };
   if (loading) return <div style={{padding:20,fontFamily:'system-ui',color:'#111'}}>Loading chatwithme...</div>;
   if (!user && window.location.pathname.includes('hailey')) {
