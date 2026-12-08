@@ -2,3 +2,4 @@ node_modules
 dist
 public/icon-*.png
 public/og.png
+/chatwithme/
