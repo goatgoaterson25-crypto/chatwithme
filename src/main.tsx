@@ -1,3 +1,4 @@
+import { Component } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
@@ -11,9 +12,28 @@ addEventListener('beforeinstallprompt', (e: any) => {
   dispatchEvent(new Event('bipready'))
 })
 
-createRoot(document.getElementById('root')!).render(<App />)
+class Boundary extends Component<any, any> {
+  state = { bad: false }
+  static getDerivedStateFromError() { return { bad: true } }
+  componentDidCatch(e: any) { console.error(e) }
+  render() {
+    if (this.state.bad) {
+      return (
+        <div className="app" style={{ alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}>
+          <span className="logo">chatwithme</span>
+          <p className="mut">Something went wrong loading the app.</p>
+          <button className="btn" onClick={() => location.reload()}>Reload</button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+createRoot(document.getElementById('root')!).render(<Boundary><App /></Boundary>)
+
 if ('serviceWorker' in navigator) {
   addEventListener('load', () => {
-    navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {})
+    navigator.serviceWorker.register('/sw.js').catch(() => {})
   })
 }
