@@ -3,7 +3,6 @@ import { sb } from './supabase';
 import { LabelPill } from './LabelPill';
 import { Broadcasts } from './Broadcasts';
 import { Auth } from './Auth';
-const INITIAL_PEOPLE: any[] = [];
 const norm = (s:any) => String(s||'').trim().toLowerCase();
 export default function App() {
   const [user, setUser] = useState<any>(null);
@@ -14,7 +13,7 @@ export default function App() {
   const [allMessages, setAllMessages] = useState<any[]>([]);
   const [toast, setToast] = useState('');
   const [search, setSearch] = useState('');
-  const [people, setPeople] = useState<any[]>(INITIAL_PEOPLE);
+  const [people, setPeople] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [newName, setNewName] = useState('');
   const [newRole, setNewRole] = useState('Follower');
@@ -23,20 +22,20 @@ export default function App() {
   const [setupRole, setSetupRole] = useState('Follower');
   const [setupBio, setSetupBio] = useState('');
   const myName = user?.user_metadata?.name || '';
+  const myHandle = user?.user_metadata?.handle || myName.toLowerCase() || 'hailey';
+  const myRole = user?.user_metadata?.role || 'Follower';
+  const inviteLink = 'https://chatwithme-app.pages.dev/' + myHandle;
   useEffect(() => {
     sb.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setLoading(false); });
     const { data: l } = sb.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
-    const myHandle = user?.user_metadata?.handle || user?.user_metadata?.name?.toLowerCase() || 'hailey';
-  return () => l.subscription.unsubscribe();
+    return () => l.subscription.unsubscribe();
   }, []);
-  // FACEBOOK-STYLE: load ALL messages once, subscribe globally - not just when inside a chat
   useEffect(() => {
     if (!user) return;
     const loadAll = async () => {
       const { data } = await sb.from('messages').select('*').order('created_at', { ascending: true });
       if (data) {
         setAllMessages(data);
-        // Auto-add anyone who messaged you, even if not in PEOPLE - Facebook does this
         const senders = [...new Set(data.filter((m:any)=> norm(m.recipient)===norm(myName)).map((m:any)=> m.sender))];
         const missing = senders.filter((n:any)=> !people.some((p:any)=> norm(p.name)===norm(n))).map((n:any)=> ({ name: n, handle: '@' + String(n).toLowerCase(), role: 'Follower', from: 'Invite', bio: 'Messaged you' }));
         if (missing.length>0) setPeople(prev=> [...prev, ...missing]);
@@ -46,7 +45,6 @@ export default function App() {
     const ch = sb.channel('all-messages').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
       const m = payload.new as any;
       setAllMessages(prev => [...prev, m]);
-      // Auto-add sender live
       if (norm(m.recipient)===norm(myName)) {
         setPeople(prev => prev.some((p:any)=> norm(p.name)===norm(m.sender)) ? prev : [...prev, { name: m.sender, handle: '@' + String(m.sender).toLowerCase(), role: 'Follower', from: 'Invite', bio: 'Messaged you' }]);
       }
@@ -54,7 +52,6 @@ export default function App() {
     return () => { sb.removeChannel(ch); };
   }, [user, myName]);
   const myMessagesFor = (otherName:string) => allMessages.filter((m:any)=> (norm(m.sender)===norm(myName) && norm(m.recipient)===norm(otherName)) || (norm(m.sender)===norm(otherName) && norm(m.recipient)===norm(myName)));
-  // Conversations = PEOPLE + anyone who messaged you, sorted by last message - like Facebook
   const conversations = people.map(p => {
     const msgs = myMessagesFor(p.name);
     const last = msgs[msgs.length-1];
@@ -98,10 +95,10 @@ export default function App() {
     <div style={{maxWidth:480,margin:'0 auto',minHeight:'100vh',background:'#f8f8fa',color:'#111',fontFamily:'system-ui',paddingBottom:80}}>
       <div style={{background:'white',padding:14,display:'flex',justifyContent:'space-between',alignItems:'center'}}><b style={{fontSize:22}}>chatwithme</b><span style={{fontSize:14}}>{myName}</span></div>
       {toast && <div style={{margin:12,background:'#111',color:'white',padding:10,borderRadius:12,textAlign:'center'}}>{toast}</div>}
-      {tab==='Chats' && <div style={{padding:12,display:'grid',gap:10}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search people..." style={{width:'100%',padding:12,borderRadius:999,border:'1px solid #ddd',boxSizing:'border-box',color:'#111'}} />{filtered.map((p:any)=><div key={p.name} onClick={()=>setOpenChat(p)} style={{background:'white',color:'#111',borderRadius:16,padding:14,display:'flex',gap:12,cursor:'pointer'}}><div style={{width:48,height:48,borderRadius:'50%',background:'#a855f7',color:'white',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800}}>{p.name[0]}</div><div style={{flex:1}}><div style={{display:'flex',gap:8,alignItems:'center'}}><b>{p.name}</b><LabelPill role={p.role} />{p.hasUnread && <span style={{background:'#ef4444',color:'white',fontSize:11,padding:'2px 8px',borderRadius:999}}>NEW</span>}</div><div style={{fontSize:13,color:'#666'}}>{p.handle} • from {p.from}</div><div style={{fontSize:13,color: p.hasUnread ? '#111' : '#888',fontWeight: p.hasUnread ? 700 : 400}}>{p.lastText || 'No messages yet'}</div></div></div>)}</div>}
+      {tab==='Chats' && <div style={{padding:12,display:'grid',gap:10}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search people..." style={{width:'100%',padding:12,borderRadius:999,border:'1px solid #ddd',boxSizing:'border-box',color:'#111'}} />{filtered.length===0 && <div style={{background:'white',borderRadius:16,padding:20,textAlign:'center',color:'#666'}}>No conversations yet. Share your invite link to get your first real message.</div>}{filtered.map((p:any)=><div key={p.name} onClick={()=>setOpenChat(p)} style={{background:'white',color:'#111',borderRadius:16,padding:14,display:'flex',gap:12,cursor:'pointer'}}><div style={{width:48,height:48,borderRadius:'50%',background:'#a855f7',color:'white',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800}}>{p.name[0]}</div><div style={{flex:1}}><div style={{display:'flex',gap:8,alignItems:'center'}}><b>{p.name}</b><LabelPill role={p.role} />{p.hasUnread && <span style={{background:'#ef4444',color:'white',fontSize:11,padding:'2px 8px',borderRadius:999}}>NEW</span>}</div><div style={{fontSize:13,color:'#666'}}>{p.handle} • from {p.from}</div><div style={{fontSize:13,color: p.hasUnread ? '#111' : '#888',fontWeight: p.hasUnread ? 700 : 400}}>{p.lastText || 'No messages yet'}</div></div></div>)}</div>}
       {tab==='Broadcasts' && <div style={{padding:12}}><h2 style={{marginTop:0}}>Broadcasts</h2><Broadcasts onSend={async (t)=>{ for (const p of people) { await sb.from('messages').insert({ sender: myName, recipient: p.name, text: t }); } setToast('Broadcast sent to everyone'); }} /></div>}
-      {tab==='People' && <div style={{padding:12,display:'grid',gap:10}}><button onClick={()=>setShowAdd(!showAdd)} style={{background:'#111',color:'white',border:0,padding:12,borderRadius:999,fontWeight:700}}>{showAdd ? 'Close' : '+ Add Person'}</button>{showAdd && <div style={{background:'white',borderRadius:16,padding:14}}><input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Name" style={{width:'100%',padding:10,borderRadius:10,border:'1px solid #ddd',marginBottom:8,boxSizing:'border-box',color:'#111'}} /><select value={newRole} onChange={e=>setNewRole(e.target.value)} style={{width:'100%',padding:10,borderRadius:10,marginBottom:8}}><option>Creator</option><option>Follower</option><option>Fan</option><option>Subscriber</option><option>Friend</option><option>Top Fan</option><option>VIP</option><option>Moderator</option></select><button onClick={()=>{ if(!newName.trim()) return; setPeople([...people, { name: newName, handle: '@' + newName.toLowerCase(), role: newRole, from: 'Invite', bio: newRole }]); setNewName(''); setShowAdd(false); }} style={{width:'100%',background:'#111',color:'white',border:0,padding:10,borderRadius:999}}>Add</button></div>}{people.length===0 && <div style={{background:'white',borderRadius:16,padding:20,textAlign:'center',color:'#666'}}>No real users yet. Share your invite link to get your first real follower.</div>}{people.map((p:any)=><div key={p.name} style={{background:'white',color:'#111',borderRadius:16,padding:14}}><b>{p.name}</b> <LabelPill role={p.role} /><div style={{fontSize:13,color:'#666'}}>{p.bio}</div><div style={{marginTop:8}}><span style={{fontSize:12,color:'#888'}}>Change label: </span><select value={p.role} onChange={(e)=>{ setPeople(people.map(x=> x.name===p.name ? {...x, role: e.target.value} : x)); }} style={{padding:6,borderRadius:999,border:'1px solid #ddd'}}><option>Follower</option><option>Fan</option><option>Subscriber</option><option>Friend</option><option>Top Fan</option><option>VIP</option><option>Moderator</option><option>Creator</option></select></div></div>)}</div>}
-      {tab==='Profile' && <div style={{padding:12}}><div style={{background:'linear-gradient(135deg,#a855f7,#ec4899,#3b82f6)',borderRadius:20,padding:20,color:'white'}}><h2 style={{margin:0}}>{myName}</h2><p>@{user?.user_metadata?.handle || myName.toLowerCase()} • {user?.user_metadata?.role}</p><LabelPill role={user?.user_metadata?.role || 'Follower'} /><p style={{fontSize:13,marginTop:8}}>{user?.user_metadata?.bio || ''}</p></div><div style={{background:'white',color:'#111',borderRadius:16,padding:16,marginTop:12}}><b>Invite Link</b><div style={{background:'#f5f5f5',padding:10,borderRadius:10,margin:'10px 0',fontSize:14}}>{'https://chatwithme-app.pages.dev/' + myHandle}</div><button onClick={async()=>{ try{ await navigator.clipboard.writeText('https://chatwithme-app.pages.dev/' + myHandle); }catch(e){} setToast('Link copied! Share it on your socials'); }} style={{background:'#111',color:'white',border:0,padding:10,borderRadius:999,width:'100%'}}>Copy Invite Link</button></div><button onClick={async()=>{ await sb.auth.signOut(); window.location.reload(); }} style={{width:'100%',background:'white',color:'#111',border:'1px solid #ddd',padding:12,borderRadius:999,marginTop:12,fontWeight:700}}>Log Out</button></div>}
+      {tab==='People' && <div style={{padding:12,display:'grid',gap:10}}><button onClick={()=>setShowAdd(!showAdd)} style={{background:'#111',color:'white',border:0,padding:12,borderRadius:999,fontWeight:700}}>{showAdd ? 'Close' : '+ Add Person'}</button>{showAdd && <div style={{background:'white',borderRadius:16,padding:14}}><input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Name" style={{width:'100%',padding:10,borderRadius:10,border:'1px solid #ddd',marginBottom:8,boxSizing:'border-box',color:'#111'}} /><select value={newRole} onChange={e=>setNewRole(e.target.value)} style={{width:'100%',padding:10,borderRadius:10,marginBottom:8}}><option>Creator</option><option>Follower</option><option>Fan</option><option>Subscriber</option><option>Friend</option><option>Top Fan</option><option>VIP</option><option>Moderator</option></select><button onClick={()=>{ if(!newName.trim()) return; setPeople([...people, { name: newName, handle: '@' + newName.toLowerCase(), role: newRole, from: 'Invite', bio: newRole }]); setNewName(''); setShowAdd(false); }} style={{width:'100%',background:'#111',color:'white',border:0,padding:10,borderRadius:999}}>Add</button></div>}{people.length===0 && <div style={{background:'white',borderRadius:16,padding:20,textAlign:'center',color:'#666'}}>No real users yet. Share your invite link.</div>}{people.map((p:any)=><div key={p.name} style={{background:'white',color:'#111',borderRadius:16,padding:14}}><b>{p.name}</b> <LabelPill role={p.role} /><div style={{fontSize:13,color:'#666'}}>{p.bio}</div><div style={{marginTop:8}}><span style={{fontSize:12,color:'#888'}}>Change label: </span><select value={p.role} onChange={(e)=>{ setPeople(people.map(x=> x.name===p.name ? {...x, role: e.target.value} : x)); }} style={{padding:6,borderRadius:999,border:'1px solid #ddd'}}><option>Follower</option><option>Fan</option><option>Subscriber</option><option>Friend</option><option>Top Fan</option><option>VIP</option><option>Moderator</option><option>Creator</option></select></div></div>)}</div>}
+      {tab==='Profile' && <div style={{padding:12}}><div style={{background:'linear-gradient(135deg,#a855f7,#ec4899,#3b82f6)',borderRadius:20,padding:20,color:'white'}}><h2 style={{margin:0}}>{myName}</h2><p>@{myHandle} • {myRole}</p><LabelPill role={myRole} /><p style={{fontSize:13,marginTop:8}}>{user?.user_metadata?.bio || ''}</p></div><div style={{background:'white',color:'#111',borderRadius:16,padding:16,marginTop:12}}><b>Invite Link</b><div style={{background:'#f5f5f5',padding:10,borderRadius:10,margin:'10px 0',fontSize:14}}>{inviteLink}</div><button onClick={async()=>{ try{ await navigator.clipboard.writeText(inviteLink); }catch(e){} setToast('Link copied! Share it'); }} style={{background:'#111',color:'white',border:0,padding:10,borderRadius:999,width:'100%'}}>Copy Invite Link</button></div><button onClick={async()=>{ await sb.auth.signOut(); window.location.reload(); }} style={{width:'100%',background:'white',color:'#111',border:'1px solid #ddd',padding:12,borderRadius:999,marginTop:12,fontWeight:700}}>Log Out</button></div>}
       <div style={{position:'fixed',bottom:0,left:'50%',transform:'translateX(-50%)',width:'100%',maxWidth:480,background:'white',display:'flex',borderTop:'1px solid #eee'}}>{(['Chats','Broadcasts','People','Profile'] as const).map(t=><button key={t} onClick={()=>setTab(t)} style={{flex:1,border:0,background:'none',padding:12,fontWeight:tab===t?800:500,color:'#111'}}>{t}</button>)}</div>
     </div>
   );

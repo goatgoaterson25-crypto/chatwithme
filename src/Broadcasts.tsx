@@ -1,7 +1,7 @@
 import { useState } from 'react';
 export function Broadcasts({ onSend }: { onSend: (t: string) => void }) {
   const [t, setT] = useState('');
-  const presets = ['Sneak peek 👀', 'Early access just for you', 'Sorry I haven\'t posted — new video soon', 'Christmas message 🎄'];
+  const presets = ['Sneak peek', 'Early access just for you', 'Sorry I haven\'t posted - new video soon', 'Christmas message'];
   return (
     <div style={{background:'white',borderRadius:16,padding:16}}>
       <textarea value={t} onChange={e=>setT(e.target.value)} placeholder="Write a broadcast to all your fans..." style={{width:'100%',minHeight:80,borderRadius:12,border:'1px solid #ddd',padding:10,boxSizing:'border-box',color:'#111'}} />

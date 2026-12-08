@@ -18,7 +18,7 @@ export function Auth({ onDone }: { onDone: () => void }) {
   };
   return (
     <div style={{maxWidth:480,margin:'0 auto',padding:20,fontFamily:'system-ui',color:'#111',background:'#f8f8fa',minHeight:'100vh'}}>
-      <h1 style={{fontSize:32,marginBottom:4}}>chatwithme</h1>
+      <h1 style={{fontSize:32}}>chatwithme</h1>
       <p style={{color:'#666'}}>Chat with your favorite creators. Sign in to continue.</p>
       <input value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email" style={{width:'100%',padding:12,borderRadius:12,border:'1px solid #ddd',marginBottom:10,boxSizing:'border-box'}} />
       <input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password" style={{width:'100%',padding:12,borderRadius:12,border:'1px solid #ddd',marginBottom:10,boxSizing:'border-box'}} />
