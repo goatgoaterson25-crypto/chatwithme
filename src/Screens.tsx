@@ -1,9 +1,3 @@
-const BACKGROUNDS = [
-  { name: 'Galaxy', css: 'linear-gradient(180deg,#0f0f0f,#1a0b2e,#2d1b4e)' },
-  { name: 'Ocean', css: 'linear-gradient(180deg,#0a2e3e,#0e5a6d,#06b6d4)' },
-  { name: 'Sunset', css: 'linear-gradient(180deg,#1a0f1e,#7c2d12,#ec4899)' },
-  { name: 'Pink Heart', css: 'linear-gradient(180deg,#2e0a1e,#7a0a3a,#ec4899)' }
-];
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sb } from './supabase'
 import { LabelPill, LabelPicker, ALL_LABELS } from './LabelPill'
@@ -191,7 +185,7 @@ export function Profile({ me, reload, inviteLink }: any) {
   return (
     <div className="pad">
       <div className="center">
-        <div className="ring"><Av name={me.display_name} size={96} url={me.avatar_url} /></div>
+        <Av name={me.display_name} size={96} url={me.avatar_url} />
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickAvatar} />
         <button className="pill" disabled={busy} onClick={() => fileRef.current && fileRef.current.click()}>{busy ? 'Uploading…' : 'Change photo'}</button>
         {msg && <p className="err">{msg}</p>}
@@ -206,7 +200,7 @@ export function Profile({ me, reload, inviteLink }: any) {
           </>
         ) : (
           <>
-            <h1 style={{ fontSize: 26, marginTop: 8 }}>{me.display_name} <span aria-hidden="true">💙</span></h1>
+            <h1 style={{ fontSize: 26, marginTop: 8 }}>{me.display_name}</h1>
             <span className="mut">@{me.handle}</span>
             {me.role === 'creator' && <span className="tag">{me.creator_type ? me.creator_type + ' ' : ''}Creator</span>}
             {me.bio && <p className="mut">{me.bio}</p>}
