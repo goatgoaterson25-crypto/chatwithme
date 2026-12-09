@@ -1,49 +1,14 @@
-import { useRef, useState } from 'react'
-
-const BG = [
-  'linear-gradient(180deg,#0f0f0f,#1a0b2e,#2d1b4e)',
-  'linear-gradient(180deg,#0a2e3e,#0e5a6d,#06b6d4)',
-  'linear-gradient(180deg,#1a0f1e,#7c2d12,#ec4899)',
-  'linear-gradient(180deg,#2e0a1e,#7a0a3a,#ec4899)',
-]
-const NAMES = ['Galaxy', 'Ocean Dream', 'Sunset City', 'Pink Heart']
-
-export function ChatBg({ chatId, children }: any) {
-  const key = 'cwm_bg_' + chatId
-  const [bg, setBgState] = useState<number>(() => {
-    const n = Number(localStorage.getItem(key))
-    return n >= 0 && n < BG.length ? n : 0
-  })
-  const start = useRef<any>(null)
-  const setBg = (n: number) => {
-    const v = Math.max(0, Math.min(BG.length - 1, n))
-    setBgState(v)
-    try { localStorage.setItem(key, String(v)) } catch (e) {}
-  }
-  return (
-    <div
-      className="chatbg"
-      onTouchStart={(e) => {
-        const t = e.touches[0]
-        start.current = { x: t.clientX, y: t.clientY }
-      }}
-      onTouchEnd={(e) => {
-        const s = start.current
-        start.current = null
-        if (!s) return
-        const t = e.changedTouches[0]
-        const dx = t.clientX - s.x
-        const dy = t.clientY - s.y
-        if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) setBg(dx < 0 ? bg + 1 : bg - 1)
-      }}
-    >
-      {BG.map((g, i) => <div key={i} className="bgl" style={{ background: g, opacity: i === bg ? 1 : 0 }} />)}
-      <div className="bgdots">
-        {BG.map((_, i) => (
-          <button key={i} type="button" className={'bgdot' + (i === bg ? ' on' : '')} aria-label={NAMES[i] + ' background'} onClick={() => setBg(i)}><span /></button>
-        ))}
-      </div>
-      <div className="chatfg">{children}</div>
-    </div>
-  )
+export const CWM_BG_LIST = [
+  { id: 'cwm_bg_galaxy', name: 'Galaxy', css: 'linear-gradient(180deg,#0f0f0f,#1a0b2e,#2d1b4e)', extra: 'orbs' },
+  { id: 'cwm_bg_ocean', name: 'Ocean', css: 'linear-gradient(180deg,#0a2e3e,#0e5a6d,#06b6d4)', extra: 'waves' },
+  { id: 'cwm_bg_sunset', name: 'Sunset', css: 'linear-gradient(180deg,#1a0f1e,#7c2d12,#ec4899)', extra: 'sun' },
+  { id: 'cwm_bg_pink', name: 'Pink Heart', css: 'linear-gradient(180deg,#2e0a1e,#7a0a3a,#ec4899)', extra: 'hearts' },
+  { id: 'cwm_bg_black', name: 'Black', css: '#000000', extra: 'none' },
+  { id: 'cwm_bg_white', name: 'White', css: '#ffffff', extra: 'none' },
+];
+export function CwmBgExtras({ extra }: { extra: string }) {
+  if (extra === 'orbs') return <div aria-hidden="true" style={{position:'absolute',inset:0,overflow:'hidden',pointerEvents:'none'}}><div style={{position:'absolute',width:120,height:120,borderRadius:'50%',background:'radial-gradient(circle,#a855f7,transparent)',top:'10%',left:'10%',opacity:0.6}} /><div style={{position:'absolute',width:80,height:80,borderRadius:'50%',background:'radial-gradient(circle,#ec4899,transparent)',bottom:'15%',right:'12%',opacity:0.5}} /></div>;
+  if (extra === 'waves') return <div aria-hidden="true" style={{position:'absolute',inset:0,overflow:'hidden',pointerEvents:'none'}}><div style={{position:'absolute',bottom:-20,left:0,right:0,height:90,background:'rgba(255,255,255,0.12)',borderRadius:'50% 50% 0 0'}} /><div style={{position:'absolute',bottom:-40,left:0,right:0,height:90,background:'rgba(255,255,255,0.08)',borderRadius:'50% 50% 0 0'}} /></div>;
+  if (extra === 'hearts') return <div aria-hidden="true" style={{position:'absolute',inset:0,overflow:'hidden',pointerEvents:'none',fontSize:28,opacity:0.5}}><span style={{position:'absolute',top:'12%',left:'15%'}}>💖</span><span style={{position:'absolute',top:'30%',right:'14%'}}>💗</span><span style={{position:'absolute',bottom:'20%',left:'20%'}}>💓</span></div>;
+  return null;
 }
