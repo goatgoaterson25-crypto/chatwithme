@@ -191,7 +191,7 @@ export function Profile({ me, reload, inviteLink }: any) {
   return (
     <div className="pad">
       <div className="center">
-        <Av name={me.display_name} size={96} url={me.avatar_url} />
+        <div className="ring"><Av name={me.display_name} size={96} url={me.avatar_url} /></div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickAvatar} />
         <button className="pill" disabled={busy} onClick={() => fileRef.current && fileRef.current.click()}>{busy ? 'Uploading…' : 'Change photo'}</button>
         {msg && <p className="err">{msg}</p>}
@@ -206,7 +206,7 @@ export function Profile({ me, reload, inviteLink }: any) {
           </>
         ) : (
           <>
-            <h1 style={{ fontSize: 26, marginTop: 8 }}>{me.display_name}</h1>
+            <h1 style={{ fontSize: 26, marginTop: 8 }}>{me.display_name} <span aria-hidden="true">💙</span></h1>
             <span className="mut">@{me.handle}</span>
             {me.role === 'creator' && <span className="tag">{me.creator_type ? me.creator_type + ' ' : ''}Creator</span>}
             {me.bio && <p className="mut">{me.bio}</p>}

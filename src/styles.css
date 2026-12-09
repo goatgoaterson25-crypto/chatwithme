@@ -85,3 +85,27 @@ textarea.fld{height:84px;padding:12px 16px;resize:none}
 /* Hide Supabase URL on long-press */
 .no-leak-img { -webkit-touch-callout: none !important; user-select: none !important; -webkit-user-select: none !important; pointer-events: none !important; }
 .no-leak-wrap { position: relative; }
+/* chatbg */
+.chatbg{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden;color:#fff;background:#0f0f0f}
+.bgl{position:absolute;inset:0;transition:opacity .5s ease;pointer-events:none}
+.chatfg{position:relative;z-index:1;flex:1;min-height:0;display:flex;flex-direction:column}
+.bgdots{position:absolute;z-index:4;left:0;right:0;top:calc(env(safe-area-inset-top) + 68px);display:flex;justify-content:center;gap:2px;pointer-events:none}
+.bgdot{pointer-events:auto;width:32px;height:28px;display:flex;align-items:center;justify-content:center}
+.bgdot span{display:block;width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.45);transition:all .25s}
+.bgdot.on span{width:22px;background:#fff}
+.chatbg .chead{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.14)}
+.chatbg .nm,.chatbg .lock,.chatbg .ib{color:#fff}
+.chatbg .msgs{gap:10px;padding:34px 16px 12px}
+.chatbg .stamp{color:rgba(255,255,255,.75)}
+.chatbg .b{max-width:78%;font-size:15px;line-height:1.4;padding:10px 14px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.5);box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.chatbg .b.out{background:rgba(168,85,247,.55)}
+.chatbg .b.in{background:rgba(255,255,255,.25)}
+.chatbg .compose{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.14)}
+.chatbg .compose input{background:rgba(255,255,255,.18);color:#fff}
+.chatbg .compose input::placeholder{color:rgba(255,255,255,.72)}
+.chatbg .compose button[aria-label="Attach photo"]{background:rgba(255,255,255,.18) !important;color:#fff !important}
+.chatbg .err{color:#FFD1D1}
+.no-leak{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ph-div{background-color:#2A2A35;cursor:pointer}
+.lightbox{position:fixed;inset:0;z-index:100;background-color:rgba(0,0,0,.94)}
+.ring{display:inline-flex;padding:4px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#06b6d4,#22c55e)}
