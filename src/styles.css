@@ -73,3 +73,15 @@ textarea.fld{height:84px;padding:12px 16px;resize:none}
 .legal h2{font-size:16px;margin:20px 0 6px}
 .legal p{font-size:14px;line-height:1.55;color:#C5C9D6;margin:0 0 8px}
 .warn{color:#FFB000}
+
+/* Chat backgrounds + Apple Glass - added, App.tsx untouched */
+.chat-bg-0 { background: linear-gradient(180deg,#0f0f0f,#1a0b2e,#2d1b4e) !important; }
+.chat-bg-1 { background: linear-gradient(180deg,#0a2e3e,#0e5a6d,#06b6d4) !important; }
+.chat-bg-2 { background: linear-gradient(180deg,#1a0f1e,#7c2d12,#ec4899) !important; }
+.chat-bg-3 { background: linear-gradient(180deg,#2e0a1e,#7a0a3a,#ec4899) !important; }
+.glass-bubble { background: rgba(255,255,255,0.25) !important; backdrop-filter: blur(12px) !important; border: 1px solid rgba(255,255,255,0.5) !important; box-shadow: 0 8px 32px rgba(0,0,0,0.2) !important; }
+.glass-bubble-mine { background: rgba(168,85,247,0.55) !important; backdrop-filter: blur(12px) !important; border: 1px solid rgba(255,255,255,0.5) !important; box-shadow: 0 8px 32px rgba(0,0,0,0.2) !important; }
+
+/* Hide Supabase URL on long-press */
+.no-leak-img { -webkit-touch-callout: none !important; user-select: none !important; -webkit-user-select: none !important; pointer-events: none !important; }
+.no-leak-wrap { position: relative; }
