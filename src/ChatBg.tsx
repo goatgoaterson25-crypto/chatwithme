@@ -12,3 +12,5 @@ export function CwmBgExtras({ extra }: { extra: string }) {
   if (extra === 'hearts') return <div aria-hidden="true" style={{position:'absolute',inset:0,overflow:'hidden',pointerEvents:'none',fontSize:28,opacity:0.5}}><span style={{position:'absolute',top:'12%',left:'15%'}}>💖</span><span style={{position:'absolute',top:'30%',right:'14%'}}>💗</span><span style={{position:'absolute',bottom:'20%',left:'20%'}}>💓</span></div>;
   return null;
 }
+
+export const ChatBg = CwmBgExtras;
