@@ -1,3 +1,5 @@
+import { ChatBg } from './ChatBg'
+import { SafePhoto } from './safe'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { sb } from './supabase'
 import { Auth, Onboard } from './Auth'
@@ -183,14 +185,7 @@ function ChatList({ me }: any) {
 }
 
 function Photo({ path, side, onLoaded }: any) {
-  const [src, setSrc] = useState('')
-  useEffect(() => {
-    let on = true
-    sb.storage.from('chat-photos').createSignedUrl(path, 3600).then(({ data }) => { if (on && data) setSrc(data.signedUrl) })
-    return () => { on = false }
-  }, [path])
-  if (!src) return <div className={'ph ph0 ' + side} />
-  return <img className={'ph ' + side} src={src} alt="Photo" onLoad={onLoaded} onClick={() => window.open(src, '_blank')} />
+  return <SafePhoto path={path} side={side} onLoaded={onLoaded} />
 }
 
 function ReportSheet({ me, other, onClose }: any) {
@@ -303,18 +298,18 @@ function Conversation({ id, me }: any) {
   const name = other && other.display_name ? other.display_name : ''
   const canPick = !!mship && (iAmHost || SELF_LABELS.includes(mship.label))
   return (
-    <>
+    <ChatBg chatId={id}>
       <div className="chead">
         <button className="ib" aria-label="Back" onClick={() => nav('/')}><I d="back" /></button>
         <Av name={name} size={40} url={other && other.avatar_url} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
           <span className="nm">{name}{iAmHost && mship ? <LabelPill label={mship.label} onClick={canPick ? () => setPick(true) : undefined} /> : null}</span>
           <span className="lock">
-            <I d="lock" s={12} />Private chat
+            
             {!iAmHost && mship ? <LabelPill label={mship.label} onClick={canPick ? () => setPick(true) : undefined} /> : null}
           </span>
         </div>
-        <button className="lnk" onClick={() => setReport(true)}>Report</button>
+        <button className="ib" aria-label="Report" onClick={() => setReport(true)}>⋯</button>
       </div>
       <div className="msgs">
         {msgs.map((m, i) => {
@@ -341,6 +336,6 @@ function Conversation({ id, me }: any) {
       </form>
       {pick && <LabelPicker current={mship && mship.label} options={iAmHost ? ALL_LABELS : SELF_LABELS} onPick={choose} onClose={() => setPick(false)} />}
       {report && other && <ReportSheet me={me} other={other} onClose={() => setReport(false)} />}
-    </>
+    </ChatBg>
   )
 }
