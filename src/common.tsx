@@ -80,7 +80,7 @@ export const I = ({ d, s = 24 }: any) => (
 )
 export const Av = ({ name, size = 52, url }: any) =>
   url ? (
-    <img className="av" src={url} alt="" style={{ width: size, height: size, borderRadius: size / 2, objectFit: 'cover' }} />
+    <div aria-hidden="true" style={{width:'100%',height:'100%',borderRadius:'50%',backgroundImage:'url('+url+')',backgroundSize:'cover',backgroundPosition:'center'}} />
   ) : (
     <span className="av" style={{ width: size, height: size, borderRadius: size / 2, background: colorFor(name), fontSize: size * 0.36 }}>{initials(name)}</span>
   )
